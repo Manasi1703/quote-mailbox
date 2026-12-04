@@ -14,7 +14,7 @@
   #stage, .stage { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
   .title { position: fixed; z-index: 1; margin: 0; pointer-events: none;
     top: max(14px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left));
-    font: 32px/1.05 Rye, Georgia, serif; font-weight: 400; color: #efe2c2;
+    font: clamp(18px, 6.2vw, 32px)/1.05 Rye, Georgia, serif; white-space: nowrap; font-weight: 400; color: #efe2c2;
     text-shadow: 2px 2px 0 #141313, -1px -1px 0 #141313, 1px -1px 0 #141313, -1px 1px 0 #141313, 4px 4px 0 #22336e; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; margin: -1px; }
   #pull:focus-visible { clip: auto; clip-path: none; width: auto; height: auto; margin: 0; top: 12px; left: 12px;
