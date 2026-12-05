@@ -310,10 +310,10 @@ function renderPaper(p) {
   const pc = C, ps = S;
   use(p.c, p.s); prep(p.c); prep(p.s);
   C.setTransform(k, 0, 0, k, 0, 0); S.setTransform(k, 0, 0, k, 0, 0);
-  const st = p.st, dark = !!st.dark, tsh = dark ? [0.05, 0.05] : [0.05];
+  const st = p.st, dark = !!st.dark, tsh = [0];
   const all = rect(0, 0, PW, PL);
-  fill(all, st.bg, lin(0, 0, 0, PL, [[0, 0.32, dark ? 0.08 : 0], [0.12, 0.1, dark ? 0.05 : 0], [0.88, 0.12, dark ? 0.05 : 0], [1, 0.42, dark ? 0.08 : 0]]));
-  shadeFill(all, lin(0, 0, PW, 0, [[0, 1, 0, 0.45], [0.1, 1, 0, 0], [0.9, 1, 0, 0], [1, 1, 0, 0.5]]));
+  fill(all, st.bg, lin(0, 0, 0, PL, [[0, 0.16, dark ? 0.05 : 0], [0.12, 0.03, dark ? 0.02 : 0], [0.88, 0.04, dark ? 0.02 : 0], [1, 0.2, dark ? 0.05 : 0]]));
+  shadeFill(all, lin(0, 0, PW, 0, [[0, 1, 0, 0.25], [0.08, 1, 0, 0], [0.92, 1, 0, 0], [1, 1, 0, 0.28]]));
   // double border + corner diamonds
   line(rect(12, 12, PW - 24, PL - 24), 3.5, st.accent, tsh);
   line(rect(20, 20, PW - 40, PL - 40), 1.6, st.accent, tsh);
@@ -374,7 +374,7 @@ function drawStrips(p) {
     xf(ax / k, ay / k, bx / k, by / k, L0[0] - bx * v0, L0[1] - by * v0);
     C.drawImage(p.c.canvas, 0, Y0p, cw, hY, 0, Y0p, cw, hY);
     S.drawImage(p.s.canvas, 0, Y0p, cw, hY, 0, Y0p, cw, hY);
-    S.fillStyle = sc(1, 0, Math.min(1, curl((d0 + d1) / 2))); S.fillRect(0, Y0p, cw, hY);
+    S.fillStyle = sc(1, 0, Math.min(1, curl((d0 + d1) / 2) * 0.45)); S.fillRect(0, Y0p, cw, hY);
     restore();
   }
 }
@@ -537,6 +537,18 @@ function drawFrame() {
 
 /* ---------- audio ---------- */
 let AC = null, buzz = null, noiseB = null;
+// iOS: play through the silent switch (Safari 17+), and only unlock audio inside a real gesture
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* unsupported */ }
+let audioUnlocked = false;
+function unlockAudio() {
+  const a = ac(); if (!a) return;
+  if (a.state !== 'running') a.resume().catch(() => {});
+  if (audioUnlocked) return;
+  const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource();
+  src.buffer = b; src.connect(a.destination); src.start(0);
+  audioUnlocked = true;
+}
+['touchend', 'pointerup', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, unlockAudio, { passive: true, capture: true }));
 function ac() {
   if (!AC) { const A = window.AudioContext || window.webkitAudioContext; if (A) try { AC = new A(); } catch (e) { AC = null; } if (AC) setTimeout(loadPrintSound, 0); }
   if (AC && AC.state === 'suspended') AC.resume();
@@ -765,7 +777,7 @@ if (gl) {
 
 /* ---------- sizing ---------- */
 function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 600 ? 3 : 2);   // phones are small: full 3x keeps dots fine
   const vw = window.innerWidth, vh = window.innerHeight;
   PX = Math.round(vw * dpr); PY = Math.round(vh * dpr);
   for (const c of [view, bgC.canvas, bgS.canvas, fC.canvas, fS.canvas]) { c.width = PX; c.height = PY; }
