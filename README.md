@@ -8,13 +8,13 @@ The whole scene is drawn in a stippled, risograph-style print look: flat colors,
 
 ## Run it
 
-It's a single HTML file with no build step and no dependencies. Serve the folder with any static server:
+It's one HTML file plus a printer sound in `audio/`, with no build step and no dependencies. Serve the folder with any static server:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000. Opening `index.html` directly from disk also works.
+Then open http://localhost:8000. Opening `index.html` directly from disk also works, but the browser may block the printer recording, so you'll hear a synthesized buzz instead.
 
 It's mobile-first: it works on phones and fits any screen size.
 
@@ -51,3 +51,5 @@ Fonts load from Google Fonts: Rye, Special Elite, Limelight, Alfa Slab One, Shri
 ## Credits
 
 The visual style is inspired by Jake Foreman's stippled poster illustrations. The composition, artwork and quotes here are original.
+
+Printer sound: "Old till printer feeding receipt paper" by freesound_community (file ID 105089).
