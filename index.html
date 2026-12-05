@@ -543,6 +543,7 @@ let audioUnlocked = false;
 function unlockAudio() {
   const a = ac(); if (!a) return;
   if (a.state !== 'running') a.resume().catch(() => {});
+  unlockPrintEl();
   if (audioUnlocked) return;
   const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource();
   src.buffer = b; src.connect(a.destination); src.start(0);
@@ -577,6 +578,19 @@ function rip() {
 // recorded receipt printer (audio/receipt-printer.mp3); synth buzz below is the fallback
 const PRINT_SRC = 'audio/receipt-printer.mp3', PRINT_OFFSET = 3.6;
 let printBuf = null, printBufLoading = false;
+// <audio> element is the main path: iOS treats it as media, so it plays with the silent switch on
+// and inside in-app browsers (X, Instagram), where Web Audio stays muted.
+const printEl = new Audio(PRINT_SRC);
+printEl.preload = 'auto'; printEl.setAttribute('playsinline', '');
+let printElState = 'locked';            // locked → unlocking → ready | failed
+function unlockPrintEl() {
+  if (printElState !== 'locked') return;
+  printElState = 'unlocking';
+  printEl.muted = true;
+  const pr = printEl.play();
+  const done = ok => { if (!buzz || !buzz.el) { printEl.pause(); } printEl.muted = false; printElState = ok ? 'ready' : 'failed'; };
+  if (pr && pr.then) pr.then(() => done(true), () => done(false)); else done(true);
+}
 function loadPrintSound() {
   const a = ac(); if (!a || printBuf || printBufLoading) return;
   printBufLoading = true;
@@ -587,7 +601,16 @@ function loadPrintSound() {
     .finally(() => { printBufLoading = false; });
 }
 function startBuzz() {
-  const a = ac(); if (!a || buzz) return; const t = a.currentTime;
+  if (buzz) return;
+  if (printElState === 'ready' || printElState === 'unlocking') {
+    try { printEl.currentTime = PRINT_OFFSET; } catch (e) { /* not seekable yet */ }
+    printEl.muted = false;
+    const pr = printEl.play();
+    buzz = { el: true };
+    if (pr && pr.catch) pr.catch(() => { printElState = 'failed'; buzz = null; startBuzz(); });
+    return;
+  }
+  const a = ac(); if (!a) return; const t = a.currentTime;
   if (printBuf) {
     const src = a.createBufferSource(); src.buffer = printBuf;
     const out = a.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.9, t + 0.04);
@@ -606,6 +629,7 @@ function startBuzz() {
   buzz = { o, lfo, out };
 }
 function stopBuzz() {
+  if (buzz && buzz.el) { printEl.pause(); buzz = null; return; }
   if (!buzz || !AC) return; const t = AC.currentTime;
   buzz.out.gain.cancelScheduledValues(t); buzz.out.gain.setValueAtTime(buzz.out.gain.value, t); buzz.out.gain.exponentialRampToValueAtTime(0.0001, t + (buzz.src ? 0.18 : 0.08));
   if (buzz.src) buzz.src.stop(t + 0.2); else { buzz.o.stop(t + 0.1); buzz.lfo.stop(t + 0.1); }
